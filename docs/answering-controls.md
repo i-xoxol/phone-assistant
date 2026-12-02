@@ -108,13 +108,14 @@ fact, hours, expected-call note, OAuth grant or calendar credential is replaced.
 
 ## Gemini availability and design
 
-The optional adapter uses `google-genai==2.34.0`, server-to-server Live API, and
-`gemini-3.8-live`. It starts **disabled** until a suitable private Gemini API key
+The optional adapter uses the server-to-server Live API. Choose **Gemini 4 Live
+(Preview)** or **Gemini 3.8 Live**. Gemini 4 Live is the Gemini default for new
+installations. The adapter starts **disabled** until a suitable private Gemini API key
 and provider verification are available. Calendar OAuth is not a Gemini API key;
 no billing project or calendar configuration is changed.
 
-Required private setup: `GEMINI_API_KEY`, access to `gemini-3.8-live` in that
-account, and a supported prebuilt voice (`GEMINI_VOICE`, default `Kore`). Run the
+Set `GEMINI_API_KEY` for a project with access to the selected Live model and
+choose a supported prebuilt voice (`GEMINI_VOICE`, default `Kore`). Run the
 bounded synthetic check below before setting `GEMINI_LIVE_VERIFIED=true` in the
 service environment. That flag is an operator verification gate, not an automatic
 claim of provider success. The UI rejects Gemini selections while the gate/key is
@@ -158,7 +159,8 @@ exposes no matching client-content acknowledgment, so these updates are reported
 needed to establish subsequent use, and real human hearing needs a telephone
 check. Reconnects retain durable call settings and previous speaker roles.
 
-Official references reviewed November 4, 2026:
+Official references:
+[Gemini 4 Live release](https://aistudio.google.com/docs/changelog#12-02-2026),
 [model](https://aistudio.google.com/docs/models/gemini-3.8-live),
 [SDK startup](https://aistudio.google.com/docs/live-api/get-started-sdk),
 [audio, voices, updates and interruption](https://aistudio.google.com/docs/live-api/capabilities),

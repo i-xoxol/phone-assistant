@@ -77,8 +77,9 @@ class VoiceBackends:
             {'id':'gemini','label':'Gemini Live','configured':self.available('gemini'),
              'unavailable_reason':None if self.available('gemini') else
                 'Requires GEMINI_API_KEY and GEMINI_LIVE_VERIFIED=true after bounded provider checks.',
-             'models':[{'id':'gemini-3.8-live','label':'Gemini 3.8 Live',
-                        'voices':[{'id':v,'label':v} for v in GEMINI_VOICES]}]}]
+             'models':[{'id':model,'label':label,'voices':[{'id':v,'label':v} for v in GEMINI_VOICES]}
+                       for model,label in [('gemini-4-live','Gemini 4 Live (Preview)'),
+                                           ('gemini-3.8-live','Gemini 3.8 Live')]]}]
 
     async def refresh_elevenlabs(self):
         if not self.settings.elevenlabs_api_key.get_secret_value(): raise ValueError('ElevenLabs API key is not configured')
@@ -131,7 +132,7 @@ class VoiceBackends:
         s=self.settings
         base={'openai':{'model':s.openai_live_model,'voice':oldvoice['voice'] if oldvoice else s.openai_voice},
               'elevenlabs':{'model':legacy['elevenlabs_model'] if legacy else s.elevenlabs_realtime_model,'voice':s.elevenlabs_voice_id},
-              'gemini':{'model':'gemini-3.8-live','voice':s.gemini_voice}}
+              'gemini':{'model':'gemini-4-live','voice':s.gemini_voice}}
         result=dict(saved) if saved else base[provider]
         # set_voice remains the authoritative backward-compatible OpenAI voice setter.
         if provider=='openai' and result['model'] not in OPENAI_REALTIME_MODELS:

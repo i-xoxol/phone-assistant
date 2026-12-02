@@ -116,6 +116,10 @@ def test_missing_credentials_or_verification_blocks_gemini(service):
     assert c.put('/voice/backend',json={'provider':'gemini','voice':'Kore'}).status_code==200
     cid=create(c).json()['call_id']
     assert m.voice_backends.for_call(cid)['provider']=='gemini'
+    assert m.voice_backends.for_call(cid)['model']=='gemini-4-live'
+    previous=m.voice_backends.set(BackendChoice(provider='gemini',model='gemini-3.8-live'))
+    assert previous['model']=='gemini-3.8-live' and previous['voice']=='Kore'
+    assert m.voice_backends.for_call(cid)['model']=='gemini-4-live'
     m.settings.gemini_live_verified=False
     with pytest.raises(BridgeFailure,match='gemini_not_verified'):
         asyncio.run(started_gemini_connection(m.settings,m,m.db.get(cid),m.voice_backends.for_call(cid)).__aenter__())
@@ -224,7 +228,9 @@ def test_elevenlabs_opening_signal_is_idempotent():
         c=eleven_connection()
         await c.append_note('commentary','Hello once','startup_greeting_fallback')
         await c.append_note('commentary','Hello twice','startup_greeting_fallback')
+        item,=c.socket.sent
+        assert item['type']=='conversation.item.create'
+        await translated(c,{'type':'conversation.item.added','item':item['item']})
         assert sum(e['type']=='response.create' for e in c.socket.sent)==1
-        assert sum(e['type']=='conversation.item.create' for e in c.socket.sent)==1
-        assert 'startup opening' in c.notes[0]
+        assert 'Hello once' in c.socket.sent[-1]['response']['instructions']
     asyncio.run(run())
