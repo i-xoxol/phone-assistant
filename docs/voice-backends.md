@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Architecture](architecture.md)
 
-The telephone agent can use **OpenAI GPT-Live 1** (the default),
+The telephone agent can use **OpenAI GPT-Live 1.1** or **GPT-Live 1**,
 **OpenAI GPT-Realtime 2.1 or 2.1 Mini**, **ElevenLabs Realtime Mini or Max**
 with a voice from your own ElevenLabs library, or a verified **Gemini Live** backend.
 Twilio still owns the telephone connection. SQLite, captions, the private
@@ -75,7 +75,7 @@ Rocky and other authorized MCP clients can use:
 get_voice_backend({})
 set_voice_backend({"provider":"elevenlabs","elevenlabs_model":"eleven_realtime_v1_mini"})
 set_voice_backend({"provider":"openai","model":"gpt-realtime-2.1-mini","voice":"cedar"})
-set_voice_backend({"provider":"openai","model":"gpt-live-1"})
+set_voice_backend({"provider":"openai","model":"gpt-live-1.1"})
 ```
 
 For one explicitly authorized outgoing call, set `voice_provider` without

@@ -67,7 +67,8 @@ class VoiceBackends:
                 eleven.append({'id':voice['id'],'label':voice['label']})
         return [
             {'id':'openai','label':'OpenAI','configured':True,
-             'models':[{'id':'gpt-live-1','label':'GPT-Live 1','voices':VOICES}, *[
+             'models':[{'id':'gpt-live-1','label':'GPT-Live 1','voices':VOICES},
+                       {'id':'gpt-live-1.1','label':'GPT-Live 1.1','voices':VOICES}, *[
                 {'id':model,'label':label,'voices':OPENAI_REALTIME_VOICES}
                 for model,label in OPENAI_REALTIME_MODELS.items()]]},
             {'id':'elevenlabs','label':'ElevenLabs Realtime','configured':self.available('elevenlabs'),

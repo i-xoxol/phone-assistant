@@ -190,6 +190,24 @@ def test_openai_realtime_selection_has_own_voices_and_call_policy(service, model
     assert manager.voice_backends.for_call(cid)['model'] == model
 
 
+def test_live_1_1_applies_to_new_incoming_and_outgoing_calls(service):
+    from app.calling.prompts import session_config
+
+    client, manager, _ = service
+    manager.voice_backends.set(BackendChoice(provider='openai', voice='meridian'))
+    earlier = create(client).json()['call_id']
+    updated = client.put('/voice/backend', json={'provider': 'openai', 'model': 'gpt-live-1.1'})
+    assert updated.status_code == 200
+    assert updated.json()['voice'] == 'meridian'
+    incoming = inbound(manager)
+    manager.voice_backends.pin(manager.voice_record(incoming))
+    outgoing = create(client).json()['call_id']
+    for call_id in (incoming, outgoing):
+        record = manager.voice_record(call_id)
+        assert session_config(manager.settings, record)['model'] == 'gpt-live-1.1'
+    assert manager.voice_backends.for_call(earlier)['model'] == 'gpt-live-1'
+
+
 @pytest.mark.parametrize('interrupted', [False, True])
 def test_opening_waits_for_context_ack_and_retries_only_when_safe(interrupted):
     async def run():
