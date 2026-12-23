@@ -38,7 +38,7 @@ teaching/advising workflows, see the [student-call strategy](caller-memory-and-s
 | Tool | Purpose |
 |---|---|
 | `get_inbound_context` | Read saved role/facts, availability freshness and active anticipated-call notes |
-| `set_inbound_context(role, context)` | Replace the default role and phone-safe facts |
+| `set_inbound_context(context, role?)` | Replace shared facts. Omit the legacy role to leave personalities alone. |
 | `set_inbound_availability(slots, time_zone, observed_at, expires_at, source)` | Replace verified free windows with an explicit freshness limit |
 | `expect_incoming_call(title, context, expires_at, phone_number, context_id)` | Add/update an expiring phone-safe note for an anticipated call |
 | `retire_expected_call(context_id)` | Stop exposing a note, retaining its private record |
@@ -53,7 +53,9 @@ Equivalent bearer-authenticated routes:
 
 These are owner endpoints. A caller can only read the filtered phone-safe
 snapshot through the live backend; it has no context-writing tools. General
-context is at most 2,000 characters; role is at most 200. Fixed policies about
+context accepts up to 12,000 characters. The Shared context editor shows the
+remaining space and keeps oversized pastes editable until they fit. The legacy
+role field accepts up to 1,000 characters. Fixed policies about
 honesty, unverified callers, payments/contracts and booking verification remain
 above the configurable role. Context cannot grant a caller new authority.
 

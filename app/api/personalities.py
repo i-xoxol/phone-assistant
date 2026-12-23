@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.api.calls import authenticated
 from app.api.live import owner, write_owner
-from app.calling.context import ProfileUpdate, ExpectedCallUpdate, utcnow
+from app.calling.context import ProfileUpdate, ExpectedCallUpdate, SHARED_CONTEXT_LIMIT, utcnow
 from app.calling.knowledge import ContactUpdate, FactUpdate
 from app.calling.personalities import PersonalityUpdate, PersonalityAssignment
 from app.calling.contact_testing import ContactTestChoice
@@ -94,7 +94,8 @@ async def contact(body: SaveContact, request: Request):
 @router.get('/live/owner-context', dependencies=[Depends(owner)])
 def context(request: Request):
     manager = request.app.state.manager
-    return {**manager.context.snapshot(for_voice=True), 'knowledge': manager.knowledge.search(owner=True, limit=500)}
+    return {**manager.context.snapshot(for_voice=True), 'context_limit': SHARED_CONTEXT_LIMIT,
+            'knowledge': manager.knowledge.search(owner=True, limit=500)}
 
 
 class OwnerProfileUpdate(ProfileUpdate):

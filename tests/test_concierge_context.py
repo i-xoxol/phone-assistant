@@ -51,6 +51,28 @@ def test_owner_context_storage_and_caller_scoping(service):
     assert manager.context.for_call(record)['expected_calls']==[]
 
 
+def test_shared_context_limit_round_trip_and_voice_prompt(service):
+    from tests.test_phone_controls import owner_headers
+    client,manager,gateway=service
+    manager.settings.inbound_mode='concierge'
+    headers=owner_headers(client)
+    path='/live/owner-context'
+    initial=client.get(path,headers=headers).json()
+    assert initial['context_limit']==12_000
+    text='A'*11_990+'\nПривіт! 📞'
+    assert len(text)==initial['context_limit']
+    body={'context':text,'expected_updated_at':initial['profile']['updated_at']}
+    assert client.put(path,headers=headers,json=body).status_code==200
+    assert client.put(path,headers=headers,json={'context':text+'!'}).status_code==422
+    assert client.get(path,headers=headers).json()['profile']['context']==text
+    assert client.get('/concierge/context').json()['profile']['context']==text
+    incoming(client,manager)
+    record=manager.voice_record(manager.db.by_twilio_sid(SID)['call_id'])
+    assert manager.context.for_call(record)['profile']['context']==text
+    assert text.splitlines()[-1] in session_config(manager.settings,record)['instructions']
+    assert not gateway.calls
+
+
 def test_expired_context_withheld_and_old_calendar_snapshots_rejected(service):
     _,manager,_=service
     newer=availability()
@@ -116,7 +138,11 @@ def test_rest_and_mcp_context_updates_are_owner_only(service):
             assert not result.is_error
             return json.loads(result.content[0].text)
         assert data(await mcp.call_tool('get_inbound_context',{}))['profile']['role']=='Personal concierge'
-        assert data(await mcp.call_tool('set_inbound_context',{'role':'Concierge','context':'Updated.'}))['profile']['context']=='Updated.'
+        schema=next(t.input_schema for t in await mcp.list_tools() if t.name=='set_inbound_context')
+        assert schema['properties']['context']['maxLength']==12_000
+        text='Updated.'*1500
+        assert data(await mcp.call_tool('set_inbound_context',{'role':'Concierge','context':text}))['profile']['context']==text
+        assert data(await mcp.call_tool('get_inbound_context',{}))['profile']['context']==text
         expected={'title':'Anticipated test','context':'Discuss the approved time only.',
             'expires_at':(datetime.now(UTC)+timedelta(hours=2)).isoformat(),'context_id':str(uuid4())}
         value=data(await mcp.call_tool('expect_incoming_call',expected))

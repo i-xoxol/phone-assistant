@@ -8,6 +8,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 from app.storage.models import E164
 
+SHARED_CONTEXT_LIMIT = 12_000
+
 
 def incoming_caller_metadata(record):
     """Presented caller ID, never proof of identity or a confirmed callback."""
@@ -24,7 +26,7 @@ def utcnow():
 class ProfileUpdate(BaseModel):
     model_config=ConfigDict(extra='forbid')
     role: str | None=Field(default=None,max_length=1000)
-    context: str=Field(max_length=2000)
+    context: str=Field(max_length=SHARED_CONTEXT_LIMIT)
 
 
 class AvailabilitySlot(BaseModel):

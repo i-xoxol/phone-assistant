@@ -13,7 +13,7 @@ from pydantic import Field
 from app.oauth_provider import PairingOAuthProvider
 from app.storage.models import CallRequest, DigitsRequest, CallUpdateRequest, SupervisorReply,E164
 from app.mcp.events import PhoneEvents, Subscribe, advertise_events
-from app.calling.context import ProfileUpdate, AvailabilityUpdate, AvailabilitySlot, ExpectedCallUpdate
+from app.calling.context import ProfileUpdate, AvailabilityUpdate, AvailabilitySlot, ExpectedCallUpdate, SHARED_CONTEXT_LIMIT
 from app.calling.knowledge import ContactUpdate, FactUpdate
 from app.calling.languages import OwnerLanguage
 from app.calling.personalities import PersonalityUpdate
@@ -432,7 +432,7 @@ Native supervision subscriptions/expiry are unchanged. The optional private Real
                 'role_policy': 'Deprecated alias: update the migrated profile only; use set_call_personality for role/presentation.'}
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=False,idempotentHint=True,openWorldHint=False))
-    async def set_inbound_context(context:str,role:str|None=None) -> dict:
+    async def set_inbound_context(context:Annotated[str,Field(max_length=SHARED_CONTEXT_LIMIT)],role:str|None=None) -> dict:
         """Replace shared phone-safe facts. Optional legacy role changes update only the migrated Default profile
         for future calls, never the identity of active calls or other personalities. Prefer set_call_personality.
         This content can be disclosed

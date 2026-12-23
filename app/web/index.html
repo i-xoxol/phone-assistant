@@ -124,8 +124,9 @@
 <details id="ownerContextPanel" class="inbox"><summary>Shared context · Facts, activities and expected calls</summary>
 <p class="caption-note">Reference information shared with the voice and Rocky. Set role and behavior in each personality above. Save only information approved for callers. Calendar availability is refreshed by the bridge and old slots are withheld automatically.</p>
 <form id="ownerContextForm">
-<label class="editor-field" for="ownerBackground">Current activities and caller-safe reference information<textarea id="ownerBackground" maxlength="2000" rows="7"></textarea></label>
-<div class="message-actions"><button class="quiet">Save owner context</button><button id="reloadOwnerContext" type="button" class="quiet">Reload saved context</button></div></form><p id="ownerContextState" class="caption-note" role="status"></p>
+<label class="editor-field" for="ownerBackground">Current activities and caller-safe reference information<textarea id="ownerBackground" aria-describedby="ownerContextCount" rows="12" disabled></textarea></label>
+<p id="ownerContextCount" class="caption-note">Loading saved context…</p>
+<div class="message-actions"><button id="saveOwnerContext" class="quiet" disabled>Save owner context</button><button id="reloadOwnerContext" type="button" class="quiet">Reload saved context</button></div></form><p id="ownerContextState" class="caption-note" role="status"></p>
 <h2>Anticipated calls and approved facts</h2><div class="message-actions"><button id="newExpected" class="quiet">Add expected call</button><button id="newFact" class="quiet">Add approved fact</button></div>
 <form id="contextNoteForm" class="editor-card" hidden><h3 id="contextNoteHeading"></h3><div class="settings-grid">
 <label for="contextNoteTitle">Title / topic<input id="contextNoteTitle" maxlength="100" required></label>

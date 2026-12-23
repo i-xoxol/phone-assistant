@@ -2,7 +2,7 @@
 let callerRows=[], personalityCatalog=null, editingPersonality=null, personalityDirty=false;
 let editingContact=null, contactSourceCall=null, ownerContextDirty=false, contextNote=null;
 let editingRevision=null;
-let ownerContextRevision=null;
+let ownerContextRevision=null, ownerContextLimit=0, ownerContextSaving=false;
 const openCallerCards=new Set(),personalityAssignmentDrafts=new Map();
 const personalityDrafts=new Map();
 const testContactDrafts=new Map();
@@ -174,9 +174,23 @@ $('contactForm').onsubmit=async event=>{
   try {const saved=await api('/live/contacts',writeOptions(body));openCallerCards.add(saved.contact_id);$('contactForm').hidden=true;await refreshPeople();}
   catch(e) {$('contactState').textContent='Not saved: '+e.message;} finally {button.disabled=false;}
 };
+function updateContextCount() {
+  // Count Unicode code points like the server. Keep oversized pastes intact for editing.
+  const field=$('ownerBackground'), count=$('ownerContextCount');
+  const used=Array.from(field.value).length, remaining=ownerContextLimit-used;
+  const format=n=>n.toLocaleString('en-US');
+  count.textContent=format(used)+' of '+format(ownerContextLimit)+' characters · '+
+    (remaining<0?'Remove '+format(-remaining)+' to save':format(remaining)+' remaining');
+  count.classList.toggle('error',remaining<0);
+  field.setAttribute('aria-invalid',String(remaining<0));
+  $('saveOwnerContext').disabled=ownerContextSaving || remaining<0;
+}
 async function loadOwnerContext() {
   const data=await api('/live/owner-context');
+  ownerContextLimit=data.context_limit;
   if(!ownerContextDirty) {$('ownerBackground').value=data.profile.context;ownerContextRevision=data.profile.updated_at;}
+  $('ownerBackground').disabled=false;
+  updateContextCount();
   $('ownerContextSnapshot').textContent=JSON.stringify(data,null,2);
   const container=$('contextNotes');container.replaceChildren();
   for(const [kind,rows] of [['expected',data.expected_calls],['fact',data.knowledge.facts]]) for(const row of rows) {
@@ -192,11 +206,21 @@ async function loadOwnerContext() {
 }
 $('ownerContextPanel').addEventListener('toggle',()=>{if($('ownerContextPanel').open) loadOwnerContext().catch(e=>{$('ownerContextState').textContent=e.message;});});
 $('reloadOwnerContext').onclick=async()=>{ownerContextDirty=false;try {await loadOwnerContext();$('ownerContextState').textContent='Loaded current saved context.';} catch(e) {$('ownerContextState').textContent=e.message;}};
-for(const id of ['ownerBackground']) $(id).oninput=()=>{ownerContextDirty=true;$('ownerContextState').textContent='Unsaved context edits.';};
+$('ownerBackground').oninput=()=>{ownerContextDirty=true;updateContextCount();$('ownerContextState').textContent='Unsaved context edits.';};
 $('ownerContextForm').onsubmit=async event=>{
-  event.preventDefault();const button=event.submitter;button.disabled=true;
-  try {await api('/live/owner-context',writeOptions({context:$('ownerBackground').value,expected_updated_at:ownerContextRevision}));ownerContextDirty=false;await loadOwnerContext();$('ownerContextState').textContent='Saved. Active incoming calls are notified to refresh facts; their presentation is unchanged.';}
-  catch(e) {$('ownerContextState').textContent='Not saved: '+e.message;} finally {button.disabled=false;}
+  event.preventDefault();
+  if($('saveOwnerContext').disabled) return;
+  const field=$('ownerBackground'), context=field.value;
+  ownerContextSaving=true;$('reloadOwnerContext').disabled=true;updateContextCount();
+  try {
+    const saved=await api('/live/owner-context',writeOptions({context,expected_updated_at:ownerContextRevision}));
+    ownerContextRevision=saved.profile.updated_at;
+    ownerContextDirty=field.value!==context;
+    if(!ownerContextDirty) field.value=saved.profile.context;
+    $('ownerContextState').textContent=ownerContextDirty?'Saved. Newer edits are still unsaved.':'Saved. Active incoming calls are notified to refresh facts; their presentation is unchanged.';
+    await loadOwnerContext().catch(()=>{$('ownerContextState').textContent+=' Could not refresh the snapshot.';});
+  } catch(e) {$('ownerContextState').textContent='Not saved: '+e.message;}
+  finally {ownerContextSaving=false;$('reloadOwnerContext').disabled=false;updateContextCount();}
 };
 function localDateTime(value) {const d=new Date(value);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function openContextNote(kind,row={}) {
